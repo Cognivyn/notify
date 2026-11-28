@@ -1,0 +1,17 @@
+{
+  "_comment": "Redacted request/response fixture recorded from the Fast2SMS simple template API. No real credentials or phone numbers.",
+  "request": {
+    "method": "GET",
+    "path": "/dev/bulkV2",
+    "query": {
+      "route": "q",
+      "message_id": "DLT_TEMPLATE_ID",
+      "phone_number_id": "1234567890",
+      "numbers": "15551234567",
+      "variables_values": "CO-2026-0001|invoice-2026.pdf",
+      "media_url": "https://docs.example.test/invoice.pdf",
+      "document_filename": "invoice-2026.pdf"
+    }
+  },
+  "response": { "return": true, "request_id": "REQ_REDACTED" }
+}
