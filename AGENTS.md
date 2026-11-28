@@ -30,9 +30,9 @@ packages/
 ├── auth/          # @cognivyn/auth: ApiKeyAuth, ClientSecretAuth, SecureStore
 ├── core/          # @cognivyn/core: NotificationService, NotificationBuilder, NotificationQueue
 ├── channels/      # @cognivyn/channels: Multi-provider channel adapters
-│   ├── sms.ts       -> Twilio, MSG91 (Flow API v5 + route SMS)
+│   ├── sms.ts       -> Twilio, MSG91 (Flow API v5 + route SMS), Fast2SMS (quick/DLT)
 │   ├── email.ts     -> Resend, AWS SESv2 (SigV4 stdlib crypto)
-│   ├── whatsapp.ts  -> Meta WhatsApp Cloud API v21.0+, Twilio WhatsApp
+│   ├── whatsapp.ts  -> Meta WhatsApp Cloud API v21.0+, Twilio WhatsApp, Fast2SMS (meta/simple)
 │   └── push.ts      -> FCM HTTP v1 (OAuth2 Bearer), FCM Legacy, Apple APNs (ES256)
 └── cli/           # @cognivyn/cli: `notify` terminal tool (auth, test, config, providers)
 ```

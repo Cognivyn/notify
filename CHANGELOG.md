@@ -2,7 +2,7 @@
 
 All notable changes to `@cognivyn/notify` and its workspace packages are documented here.
 
-## Unreleased
+## 0.2.0 (2026-11-29)
 
 ### Added
 

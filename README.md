@@ -42,7 +42,7 @@ See [docs/tree-shaking.md](docs/tree-shaking.md) for full details.
 
 ## Docs
 
-See `docs/` — getting started, architecture, auth, CLI, API, channel guides, tree-shaking, troubleshooting.
+See `docs/` — getting started, architecture, auth, CLI, API, channel guides, tree-shaking, [publishing](docs/publishing.md), troubleshooting.
 Examples in `examples/basic.ts`.
 
 ## Standards & Invariants
