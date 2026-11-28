@@ -1,4 +1,4 @@
 export * from "./service.js";
 export * from "./builder.js";
 export * from "./queue.js";
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";

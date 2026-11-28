@@ -33,9 +33,9 @@ bun run ./packages/cli/dist/index.js test sms --to +15551234567 --body "hello"
   - Deep links: Block `javascript:`, `data:`, `file:`, `vbscript:`, and `//`.
   - Device tokens: Sanitize path traversal (`..`, `/`, `\`) and control characters.
 - **Supported Providers**:
-  - SMS: Twilio, MSG91 (Flow API v5 + route SMS)
+  - SMS: Twilio, MSG91 (Flow API v5 + route SMS), Fast2SMS (quick/DLT/DLT manual)
   - Email: Resend, AWS SESv2 (SigV4 stdlib crypto)
-  - WhatsApp: Meta WhatsApp Cloud API v21.0+, Twilio WhatsApp
+  - WhatsApp: Meta WhatsApp Cloud API v21.0+, Twilio WhatsApp, Fast2SMS (Meta-style JSON + simple GET template)
   - Push: Google FCM HTTP v1 (`FcmV1PushProvider`), FCM Legacy, Apple APNs (ES256)
 
 ## Filesystem Rules
