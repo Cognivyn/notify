@@ -72,6 +72,22 @@ const { templateName, languageCode, components } = buildDocumentTemplate({
 });
 ```
 
+Fast2SMS has two WhatsApp modes:
+
+- `mode: "meta"` (default) posts Meta-style JSON to `/dev/whatsapp/<apiVersion>/<phoneNumberId>/messages`.
+- `mode: "simple"` uses the Fast2SMS GET template API `/dev/bulkV2?route=q&message_id=…&phone_number_id=…&numbers=…&variables_values=…`. `variables_values` is pipe-separated in explicit `variableOrder` (or sorted keys), and document messages add `media_url` and `document_filename`.
+
+```ts
+new Fast2SmsWhatsAppProvider({
+  apiKey: process.env.FAST2SMS_API_KEY!,
+  phoneNumberId: process.env.FAST2SMS_WA_NUMBER_ID!,
+  mode: "simple",
+  messageId: process.env.FAST2SMS_WA_TEMPLATE_ID!,
+});
+```
+
+A redacted request/response fixture is in `packages/channels/test/fixtures/fast2sms-simple.json`. Both modes must be verified against the live API during rollout with a test number; the fixture itself contains no real credentials or phone numbers.
+
 ### 2. Twilio WhatsApp
 
 Twilio Programmable Messaging API for WhatsApp. Automatically handles the `whatsapp:` URI prefix for both `To` and `From` numbers and HTTP Basic auth.

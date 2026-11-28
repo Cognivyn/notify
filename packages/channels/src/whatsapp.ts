@@ -23,6 +23,10 @@ export interface WhatsAppMessage extends NotificationPayload {
   languageCode?: string;
   components?: WhatsAppTemplateComponent[];
   previewUrl?: boolean;
+  /** Variables for the Fast2SMS simple template API. */
+  variables?: Record<string, string> | string[];
+  /** Explicit DLT variable order; otherwise object keys are sorted. */
+  variableOrder?: string[];
 }
 
 export interface WhatsAppSendOptions {
@@ -35,6 +39,10 @@ export interface WhatsAppSendOptions {
   languageCode?: string;
   components?: WhatsAppTemplateComponent[];
   previewUrl?: boolean;
+  /** Variables for the Fast2SMS simple template API. */
+  variables?: Record<string, string> | string[];
+  /** Explicit DLT variable order; otherwise object keys are sorted. */
+  variableOrder?: string[];
 }
 
 export interface DocumentTemplateInput {
@@ -210,7 +218,24 @@ export interface Fast2SmsWhatsAppOptions {
   apiKey: string;
   phoneNumberId: string;
   apiVersion?: string;
+  /** Meta-style JSON endpoint (default) or Fast2SMS simple GET template API. */
+  mode?: "meta" | "simple";
+  /** DLT template message id required in simple mode. */
+  messageId?: string;
   fetchFn?: typeof fetch;
+}
+
+/** Deterministic pipe-separated variable values for the DLT simple API. */
+export function orderTemplateVariables(
+  variables: Record<string, string> | string[] | undefined,
+  order?: readonly string[],
+): string {
+  if (!variables) return "";
+  if (Array.isArray(variables)) return variables.join("|");
+  const keys = order?.length
+    ? [...order]
+    : Object.keys(variables).sort((a, b) => a.localeCompare(b));
+  return keys.map((key) => variables[key] ?? "").join("|");
 }
 
 export class Fast2SmsWhatsAppProvider implements WhatsAppProvider {
@@ -218,6 +243,8 @@ export class Fast2SmsWhatsAppProvider implements WhatsAppProvider {
   private apiKey: string;
   private phoneNumberId: string;
   private apiVersion: string;
+  private mode: "meta" | "simple";
+  private messageId: string;
   private fetchFn: typeof fetch;
 
   constructor(options: Fast2SmsWhatsAppOptions) {
@@ -230,6 +257,11 @@ export class Fast2SmsWhatsAppProvider implements WhatsAppProvider {
     if (!/^v\d+\.\d+$/.test(apiVersion)) {
       throw new Error("Fast2SMS WhatsApp apiVersion must match vN.N");
     }
+    this.mode = options.mode ?? "meta";
+    this.messageId = (options.messageId ?? "").trim();
+    if (this.mode === "simple" && !this.messageId) {
+      throw new Error("Fast2SMS simple mode requires messageId");
+    }
     this.apiKey = options.apiKey;
     this.phoneNumberId = phoneNumberId;
     this.apiVersion = apiVersion;
@@ -238,6 +270,35 @@ export class Fast2SmsWhatsAppProvider implements WhatsAppProvider {
 
   async sendWhatsApp(msg: WhatsAppSendOptions): Promise<{ messageId: string }> {
     const digits = msg.to.replace(/^whatsapp:/, "").replace(/^\+/, "");
+
+    if (this.mode === "simple") {
+      const params = new URLSearchParams({
+        authorization: this.apiKey,
+        route: "q",
+        message_id: this.messageId,
+        phone_number_id: this.phoneNumberId,
+        numbers: digits,
+        variables_values: orderTemplateVariables(msg.variables, msg.variableOrder),
+      });
+      if (msg.mediaUrl) params.set("media_url", msg.mediaUrl);
+      if (msg.mediaType === "document" && msg.filename) {
+        params.set("document_filename", msg.filename);
+      }
+      const res = await this.fetchFn(`https://www.fast2sms.com/dev/bulkV2?${params.toString()}`, {
+        method: "GET",
+        headers: { Authorization: this.apiKey },
+      });
+      const data = (await res.json().catch(() => null)) as {
+        message?: string;
+        return?: boolean;
+        request_id?: string;
+      } | null;
+      if (!res.ok || data?.return === false) {
+        throw new Error(`Fast2SMS WhatsApp simple error: ${data?.message ?? `HTTP ${res.status}`}`);
+      }
+      return { messageId: data?.request_id ?? `wa-fast2sms-simple-${Date.now()}` };
+    }
+
     const url = `https://www.fast2sms.com/dev/whatsapp/${this.apiVersion}/${this.phoneNumberId}/messages`;
     let payload: Record<string, unknown>;
 
