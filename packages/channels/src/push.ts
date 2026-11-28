@@ -1,4 +1,10 @@
-import type { ChannelAdapter, DeliveryResult, NotificationPayload } from "@cognivyn/types";
+import {
+  backoffDelayMs,
+  classifyError,
+  type ChannelAdapter,
+  type DeliveryResult,
+  type NotificationPayload,
+} from "@cognivyn/types";
 
 export interface PushMessage extends NotificationPayload {
   deviceToken?: string;
@@ -292,10 +298,14 @@ export class PushChannel implements ChannelAdapter {
           return { success: true, channel: "push", messageId };
         } catch (e) {
           lastErr = e instanceof Error ? e.message : String(e);
-          if (attempt === this.retries) break;
+          const retryable = classifyError(e) === "retryable";
+          if (!retryable || attempt === this.retries) {
+            return { success: false, channel: "push", error: lastErr, retryable };
+          }
+          await new Promise((resolve) => setTimeout(resolve, backoffDelayMs(attempt)));
         }
       }
-      return { success: false, channel: "push", error: lastErr };
+      return { success: false, channel: "push", error: lastErr, retryable: false };
     } catch (e) {
       return { success: false, channel: "push", error: e instanceof Error ? e.message : String(e) };
     }
