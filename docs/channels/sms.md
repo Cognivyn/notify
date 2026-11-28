@@ -125,9 +125,12 @@ await channel.send({
   to: "+919876543210",
   body: "",
   templateId: "111111",
-  variables: { name: "Ada", code: "1234" }, // serialized as Ada|1234
+  variables: { name: "Ada", code: "1234" },
+  variableOrder: ["name", "code"], // explicit DLT order: Ada|1234
 });
 ```
+
+`variableOrder` is optional; when omitted the object's insertion order is used. Pass it whenever the order must be guaranteed independently of how the variables object was built.
 
 #### DLT Manual SMS
 

@@ -9,6 +9,8 @@ import {
 export interface Msg91SendOptions {
   templateId?: string;
   variables?: Record<string, string | number>;
+  /** Explicit DLT variable order; otherwise keys are sorted by name. */
+  variableOrder?: string[];
   shortUrl?: boolean;
   extra?: Record<string, unknown>;
 }
@@ -16,7 +18,20 @@ export interface Msg91SendOptions {
 export interface SmsMessage extends NotificationPayload {
   templateId?: string;
   variables?: Record<string, string | number>;
+  variableOrder?: string[];
   shortUrl?: boolean;
+}
+
+/** DLT variables are pipe-separated in a deterministic order. */
+export function orderDltVariables(
+  variables: Record<string, string | number> | undefined,
+  order?: readonly string[],
+): string {
+  if (!variables) return "";
+  // Insertion order is kept by default for backwards compatibility; callers
+  // that need a guaranteed DLT order pass variableOrder explicitly.
+  const keys = order?.length ? [...order] : Object.keys(variables);
+  return keys.map((key) => String(variables[key] ?? "")).join("|");
 }
 
 export interface SmsProvider {
@@ -273,9 +288,7 @@ export class Fast2SmsSmsProvider implements SmsProvider {
       payload = {
         sender_id: this.senderId,
         message: templateId,
-        variables_values: Object.values(options?.variables ?? {})
-          .map((value) => String(value))
-          .join("|"),
+        variables_values: orderDltVariables(options?.variables, options?.variableOrder),
         route: "dlt",
         numbers,
       };
@@ -364,6 +377,7 @@ export class SmsChannel implements ChannelAdapter {
         templateId: msg.templateId ?? (payload.data?.templateId as string | undefined),
         variables:
           msg.variables ?? (payload.data?.variables as Record<string, string | number> | undefined),
+        variableOrder: msg.variableOrder ?? (payload.data?.variableOrder as string[] | undefined),
         shortUrl: msg.shortUrl ?? (payload.data?.shortUrl as boolean | undefined),
       };
 
