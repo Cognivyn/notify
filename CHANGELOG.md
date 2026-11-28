@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to `@cognivyn/notify` and its workspace packages are documented here.
+
+## Unreleased
+
+### Added
+
+- WhatsApp document messages now carry a visible `filename` on Meta Cloud API and Fast2SMS payloads; Twilio includes the filename in the message body.
+- `buildDocumentTemplate()` builds an approved template with a document header (link + filename), body variables and buttons.
+
+## 0.1.1
+
+- Initial published release with SMS, Email, WhatsApp and Push channels.

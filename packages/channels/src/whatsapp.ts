@@ -17,6 +17,8 @@ export interface WhatsAppMessage extends NotificationPayload {
   template?: string;
   mediaUrl?: string;
   mediaType?: WhatsAppMediaType;
+  /** Visible filename for a document message or document header. */
+  filename?: string;
   templateName?: string;
   languageCode?: string;
   components?: WhatsAppTemplateComponent[];
@@ -28,10 +30,61 @@ export interface WhatsAppSendOptions {
   body: string;
   mediaUrl?: string;
   mediaType?: WhatsAppMediaType;
+  filename?: string;
   templateName?: string;
   languageCode?: string;
   components?: WhatsAppTemplateComponent[];
   previewUrl?: boolean;
+}
+
+export interface DocumentTemplateInput {
+  readonly templateName: string;
+  readonly languageCode?: string;
+  readonly documentUrl: string;
+  readonly filename: string;
+  readonly bodyVariables?: readonly string[];
+  readonly buttons?: ReadonlyArray<{ subType: string; index: number; text: string }>;
+}
+
+/**
+ * Build an approved template message whose header is a document with a visible
+ * filename. Kept generic so the Commerce notifications API owns the actual
+ * document templates (ADR-0013).
+ */
+export function buildDocumentTemplate(input: DocumentTemplateInput): {
+  templateName: string;
+  languageCode: string;
+  components: WhatsAppTemplateComponent[];
+} {
+  if (!input.templateName.trim()) throw new Error("templateName required");
+  if (!input.filename.trim()) throw new Error("filename required");
+  // Only a safe basename is exposed to the customer; no paths or CRLF.
+  const filename = input.filename.split(/[\\/]/).pop()!.replace(/[\r\n]/g, "").slice(0, 255);
+  const components: WhatsAppTemplateComponent[] = [
+    {
+      type: "header",
+      parameters: [{ type: "document", link: input.documentUrl, filename }],
+    },
+  ];
+  if (input.bodyVariables && input.bodyVariables.length > 0) {
+    components.push({
+      type: "body",
+      parameters: input.bodyVariables.map((text) => ({ type: "text", text })),
+    });
+  }
+  for (const button of input.buttons ?? []) {
+    components.push({
+      type: "button",
+      sub_type: button.subType,
+      index: button.index,
+      parameters: [{ type: "text", text: button.text }],
+    });
+  }
+  return {
+    templateName: input.templateName,
+    languageCode: input.languageCode ?? "en_US",
+    components,
+  };
 }
 
 export interface WhatsAppProvider {
@@ -108,6 +161,7 @@ export class WhatsAppCloudApiProvider implements WhatsAppProvider {
         type: mediaType,
         [mediaType]: {
           link: msg.mediaUrl,
+          ...(mediaType === "document" && msg.filename ? { filename: msg.filename } : {}),
           ...(mediaType !== "audio" && msg.body ? { caption: msg.body } : {}),
         },
       };
@@ -208,6 +262,7 @@ export class Fast2SmsWhatsAppProvider implements WhatsAppProvider {
         type: mediaType,
         [mediaType]: {
           link: msg.mediaUrl,
+          ...(mediaType === "document" && msg.filename ? { filename: msg.filename } : {}),
           ...(mediaType !== "audio" && msg.body ? { caption: msg.body } : {}),
         },
       };
@@ -286,7 +341,10 @@ export class TwilioWhatsAppProvider implements WhatsAppProvider {
     const params = new URLSearchParams({
       To: to,
       From: this.from,
-      Body: msg.body,
+      Body:
+        msg.filename && msg.mediaType === "document"
+          ? `${msg.body}\nDocument: ${msg.filename}`
+          : msg.body,
     });
     if (msg.mediaUrl) {
       params.set("MediaUrl", msg.mediaUrl);
