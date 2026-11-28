@@ -54,6 +54,21 @@ await channel.send({
   body: "Your monthly invoice",
   mediaUrl: "https://example.com/invoice.pdf",
   mediaType: "document",
+  filename: "invoice-2026.pdf", // visible on Meta/Fast2SMS document messages
+});
+```
+
+For approved templates, `buildDocumentTemplate()` builds the document header (link + filename), body variables and buttons:
+
+```ts
+import { buildDocumentTemplate } from "@cognivyn/channels/whatsapp";
+
+const { templateName, languageCode, components } = buildDocumentTemplate({
+  templateName: "invoice_issued_v1",
+  documentUrl: "https://example.com/invoice.pdf",
+  filename: "invoice-2026.pdf",
+  bodyVariables: ["CO-2026-0001"],
+  buttons: [{ subType: "url", index: 0, text: "https://pay.example.test/1" }],
 });
 ```
 
