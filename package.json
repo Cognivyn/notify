@@ -96,7 +96,7 @@
     "tsrs": "7.1.0-beta.tsrs4",
     "tsup": "^9.0.0",
     "turbo": "^2.11.10",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   },
   "engines": {
     "bun": ">=1.4.3"
